@@ -7,7 +7,9 @@ import XCTest
 final class BatchingTests: XCTestCase {
     func testAutoFlushesAt200Events() {
         Stub.reset()
-        let client = makeClient()
+        // An hour-long timer: this test counts requests, and the 2 s periodic
+        // flush fired mid-loop on a slow CI runner (12 requests recorded).
+        let client = makeClient(flushIntervalNanoseconds: 3_600_000_000_000)
         for i in 0 ..< 200 {
             client.log(severity: 9, message: "m\(i)")
         }

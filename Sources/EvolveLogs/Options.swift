@@ -52,6 +52,12 @@ public struct EvolveLogsOptions {
     /// The Launch flags client (docs/LAUNCH-SDK.md, client kind): evaluated
     /// values for one context, cached on device, refreshed on foreground.
     public var flags: FlagsOptions
+    /// Period of the background flush timer. Internal, and deliberately not
+    /// in the public initializer: tests that count requests set it long, so
+    /// a periodic flush cannot land mid-test on a slow runner (the 200-event
+    /// batching test recorded 12 requests on CI when the timer fired while it
+    /// was still logging).
+    var flushIntervalNanoseconds: Int = Constants.flushIntervalNanoseconds
 
     public init(
         key: String,

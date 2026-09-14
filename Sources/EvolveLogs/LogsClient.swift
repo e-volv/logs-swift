@@ -55,6 +55,7 @@ public final class LogsClient {
     private var memoryBytes = 0
     private var breadcrumbRing: [[String: Any]] = []
     private var flushTimer: DispatchSourceTimer?
+    private var flushIntervalNanoseconds = Constants.flushIntervalNanoseconds
 
     // --- hooks (installed once) ----------------------------------------------
     private let crashCatcher = CrashCatcher()
@@ -81,6 +82,7 @@ public final class LogsClient {
         redactMatches = Redactor.makeMatcher(extraKeys: options.redactKeys)
         sessionEventsEnabled = options.enableSessionEvents
         sessionIDStampingEnabled = options.enableSessionID
+        flushIntervalNanoseconds = options.flushIntervalNanoseconds
 
         // Key kind gate: a server key (evk_…) must never ship in a binary.
         // The conformance fixture key is a server-shaped test key; the
@@ -534,8 +536,8 @@ public final class LogsClient {
         guard enabled else { return }
         let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "io.e-volv.logs.flush"))
         timer.schedule(
-            deadline: .now() + .nanoseconds(Constants.flushIntervalNanoseconds),
-            repeating: .nanoseconds(Constants.flushIntervalNanoseconds)
+            deadline: .now() + .nanoseconds(flushIntervalNanoseconds),
+            repeating: .nanoseconds(flushIntervalNanoseconds)
         )
         timer.setEventHandler { [weak self] in
             self?.flush()

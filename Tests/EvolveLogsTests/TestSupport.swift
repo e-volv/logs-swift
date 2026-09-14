@@ -115,13 +115,14 @@ func makeClient(
     session: URLSession? = nil,
     redactKeys: [String] = [],
     captureCrashes: Bool = false,
+    flushIntervalNanoseconds: Int? = nil,
     file: StaticString = #filePath,
     line: UInt = #line
 ) -> LogsClient {
     // Every test client gets its own queue directory; the production default
     // (app support / caches) would leak events across tests.
     let queueDirectory = explicitQueueDirectory ?? tempQueueDir()
-    return LogsClient(options: EvolveLogsOptions(
+    var options = EvolveLogsOptions(
         key: "evk_test_conformance",
         url: "https://stub.evolv.test/api/public/v1/logs",
         service: "test-svc",
@@ -136,7 +137,11 @@ func makeClient(
         session: session ?? stubSession(),
         allowServerKeyForTesting: true,
         enableSessionEvents: false
-    ))
+    )
+    if let flushIntervalNanoseconds {
+        options.flushIntervalNanoseconds = flushIntervalNanoseconds
+    }
+    return LogsClient(options: options)
 }
 
 /// Decompresses the recorded (gzipped) request body and returns the events.
