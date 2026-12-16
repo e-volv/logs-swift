@@ -41,6 +41,14 @@ public final class LogsClient {
     /// a cross-platform bridge configures flags after Observer configure.
     public private(set) var flags: Flags
 
+    // --- e-volv Raven ---------------------------------------------------------
+    /// Product analytics (docs/RAVEN-SDK.md, Mobile); a disabled instance
+    /// when `options.raven.enabled` is false or the key was refused.
+    public private(set) var raven: RavenClient
+
+    /// Raven events dropped (queue cap, age cap, refused, unencodable).
+    public var ravenDroppedCount: Int { raven.droppedCount }
+
     // --- session model ----------------------------------------------------
     private(set) var sessionID = ""
     private var sessionState = "background"
@@ -125,12 +133,38 @@ public final class LogsClient {
         // require a public key: client values are refused for server keys,
         // and the Observer fixture's allowServerKeyForTesting escape hatch
         // must not leak into the flags client either.
+        // Raven before flags: when the app's flags context names no key,
+        // the Raven distinct id becomes the targeting key, so experiments
+        // join exposures and events on one id.
+        if options.raven.enabled {
+            if !enabled {
+                raven = RavenClient.disabled("e-volv Raven is off: the client has no valid public key and url.")
+            } else if !key.hasPrefix("evk_pub_") {
+                raven = RavenClient.disabled("e-volv Raven is off: it needs a public key (evk_pub_).")
+            } else {
+                raven = RavenClient(
+                    options: options.raven,
+                    logsURL: options.url,
+                    key: key,
+                    appID: appID,
+                    installID: installID,
+                    session: session,
+                    queueDirectory: queueDirectory,
+                    redact: redactMatches
+                ) ?? RavenClient.disabled()
+            }
+        } else {
+            raven = RavenClient.disabled()
+        }
+        var flagsOptions = options.flags
+        flagsOptions.initialContext = raven.flagsContext(for: options.flags.initialContext)
+
         flags = Flags(
             key: key,
             appID: appID,
             installID: installID,
             observerUrl: options.url,
-            options: options.flags,
+            options: flagsOptions,
             session: session,
             queueDirectory: queueDirectory,
             transport: transport,
@@ -155,6 +189,8 @@ public final class LogsClient {
         #endif
 
         startFlushTimer()
+        raven.attachFlags { [weak self] in self?.flags }
+        raven.start()
     }
 
     // MARK: - session model
@@ -246,12 +282,14 @@ public final class LogsClient {
     @discardableResult
     public func replaceFlags(_ options: FlagsOptions) -> Flags {
         flags.close()
+        var adjusted = options
+        adjusted.initialContext = raven.flagsContext(for: options.initialContext)
         let replacement = Flags(
             key: key,
             appID: appID,
             installID: installID,
             observerUrl: url.absoluteString,
-            options: options,
+            options: adjusted,
             session: session,
             queueDirectory: queueDirectory,
             transport: transport,
@@ -555,6 +593,7 @@ public final class LogsClient {
         crashCatcher.uninstall()
         flags.close()
         flush()
+        raven.shutdown()
     }
 }
 

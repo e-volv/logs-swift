@@ -42,12 +42,31 @@
             client.endSession(marker: "app.background")
             client.flush() // lifecycle flush: the buffer must not wait for a launch
             Task { await client.flags.flushExposures() }
+            // Raven asks for background time to finish its flush, and ends
+            // it in the completion or the expiration handler.
+            client.raven.handleBackground { work in
+                var task: UIBackgroundTaskIdentifier = .invalid
+                let finish = {
+                    if task != .invalid {
+                        UIApplication.shared.endBackgroundTask(task)
+                        task = .invalid
+                    }
+                }
+                task = UIApplication.shared.beginBackgroundTask(withName: "e-volv.raven.flush") {
+                    finish()
+                }
+                DispatchQueue.global(qos: .utility).async {
+                    work()
+                    DispatchQueue.main.async { finish() }
+                }
+            }
         }
 
         @objc
         private func willEnterForeground() {
             guard let client else { return }
             client.beginSession(state: "foreground", marker: "app.foreground")
+            client.raven.handleForeground()
             Task { await client.flags.refreshIfStale() }
         }
     }

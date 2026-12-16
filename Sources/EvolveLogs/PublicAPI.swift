@@ -102,3 +102,59 @@ public enum Logs {
         current()?.flush()
     }
 }
+
+/// e-volv Raven product analytics: statics over the installed client's
+/// `raven`, matching `Logs`. Fail-silent; before `initialize`, or with
+/// Raven off, every call is a no-op.
+public enum Raven {
+    private static func current() -> RavenClient? { EvolveLogs.client()?.raven }
+
+    public static func track(_ event: String, props: [String: Any] = [:]) {
+        current()?.track(event, props: props)
+    }
+
+    public static func screen(_ name: String, props: [String: Any] = [:]) {
+        current()?.screen(name, props: props)
+    }
+
+    public static func identify(_ distinctId: String, traits: [String: Any] = [:]) {
+        current()?.identify(distinctId, traits: traits)
+    }
+
+    public static func setPersonProperties(_ props: [String: Any]) {
+        current()?.setPersonProperties(props)
+    }
+
+    public static func setOnce(_ props: [String: Any]) {
+        current()?.setOnce(props)
+    }
+
+    /// Links `previousId` to the current distinct id (`$alias`).
+    public static func alias(_ previousId: String) {
+        current()?.alias(previousId)
+    }
+
+    public static func reset() {
+        current()?.reset()
+    }
+
+    public static func optOut() {
+        current()?.optOut()
+    }
+
+    public static func optIn() {
+        current()?.optIn()
+    }
+
+    public static func flush() {
+        current()?.flush()
+    }
+
+    public static func distinctId() -> String? {
+        current()?.distinctId()
+    }
+
+    public static func anonId() -> String? {
+        current()?.anonId()
+    }
+}

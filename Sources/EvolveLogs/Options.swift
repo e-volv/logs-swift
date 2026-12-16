@@ -52,6 +52,9 @@ public struct EvolveLogsOptions {
     /// The Launch flags client (docs/LAUNCH-SDK.md, client kind): evaluated
     /// values for one context, cached on device, refreshed on foreground.
     public var flags: FlagsOptions
+    /// e-volv Raven product analytics. Off by default
+    /// (`RavenOptions(enabled: true)` turns it on).
+    public var raven: RavenOptions
     /// Period of the background flush timer. Internal, and deliberately not
     /// in the public initializer: tests that count requests set it long, so
     /// a periodic flush cannot land mid-test on a slow runner (the 200-event
@@ -77,7 +80,8 @@ public struct EvolveLogsOptions {
         allowServerKeyForTesting: Bool = false,
         enableSessionEvents: Bool = true,
         enableSessionID: Bool = true,
-        flags: FlagsOptions = FlagsOptions()
+        flags: FlagsOptions = FlagsOptions(),
+        raven: RavenOptions = RavenOptions()
     ) {
         self.key = key
         self.url = url
@@ -97,6 +101,7 @@ public struct EvolveLogsOptions {
         self.enableSessionEvents = enableSessionEvents
         self.enableSessionID = enableSessionID
         self.flags = flags
+        self.raven = raven
     }
 
     public static func defaultAppID() -> String {

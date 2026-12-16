@@ -26,7 +26,11 @@ let package = Package(
         .target(
             name: "EvolveLogs",
             dependencies: ["EvolveLogsC"],
-            path: "Sources/EvolveLogs"
+            path: "Sources/EvolveLogs",
+            resources: [
+                // The App Store privacy manifest (Raven, install id).
+                .process("PrivacyInfo.xcprivacy"),
+            ]
         ),
         .executableTarget(
             name: "conformance-runner",

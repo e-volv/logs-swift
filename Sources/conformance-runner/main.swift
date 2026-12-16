@@ -1,4 +1,4 @@
-import EvolveLogs
+@_spi(RavenTesting) import EvolveLogs
 import Foundation
 
 /*
@@ -33,14 +33,24 @@ guard let stubURL = ProcessInfo.processInfo.environment["EVOLVE_STUB_INGEST_URL"
 else {
     fail("EVOLVE_STUB_INGEST_URL is not set", 2)
 }
-guard let fixtureRaw = try? Data(contentsOf: URL(fileURLWithPath: args[1])),
-      let fixture = try? JSONSerialization.jsonObject(with: fixtureRaw) as? [String: Any],
+// run.ts appends the fixture path and `--ingest-url=...` after the runner's
+// own flags (`--raven-mobile`), so the fixture is the first non-flag argument.
+let fixturePath = args.dropFirst().first { !$0.hasPrefix("--") } ?? args[1]
+guard let fixtureRaw = try? Data(contentsOf: URL(fileURLWithPath: fixturePath)),
+      let fixtureAny = try? JSONSerialization.jsonObject(with: fixtureRaw) as? [String: Any]
+else {
+    fail("cannot read fixture at \(fixturePath)", 2)
+}
+if fixtureAny["suite"] as? String == "raven" {
+    runRaven(fixture: fixtureAny, stubURL: stubURL)
+}
+guard let fixture = Optional(fixtureAny),
       let initOpts = fixture["init"] as? [String: Any],
       let key = initOpts["key"] as? String,
       let service = initOpts["service"] as? String,
       let calls = fixture["calls"] as? [[String: Any]]
 else {
-    fail("cannot read fixture at \(args[1])", 2)
+    fail("cannot read fixture at \(fixturePath)", 2)
 }
 
 let queueDirectory = FileManager.default.temporaryDirectory

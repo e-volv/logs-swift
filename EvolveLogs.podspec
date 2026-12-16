@@ -12,4 +12,5 @@ Pod::Spec.new do |s|
   s.source_files = 'Sources/EvolveLogs/**/*.swift', 'Sources/EvolveLogsC/**/*.{c,h}'
   s.public_header_files = 'Sources/EvolveLogsC/include/*.h'
   s.libraries = 'z'
+  s.resource_bundles = { 'EvolveLogs_Privacy' => ['Sources/EvolveLogs/PrivacyInfo.xcprivacy'] }
 end
