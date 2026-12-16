@@ -19,7 +19,7 @@ product comes from `logs-swift`:
 ```swift
 // Package.swift
 dependencies: [
-    .package(url: "https://github.com/e-volv/logs-swift", from: "0.1.0"),
+    .package(url: "https://github.com/e-volv/logs-swift", from: "0.2.0"),
 ],
 targets: [
     .target(name: "MyApp", dependencies: [
@@ -31,7 +31,7 @@ targets: [
 CocoaPods:
 
 ```ruby
-pod 'EvolveLogs', '~> 0.1'
+pod 'EvolveLogs', '~> 0.2'
 ```
 
 ## Quick start
@@ -180,6 +180,31 @@ evolve-logs upload-artifacts --key evk_… --url https://api.e-volv.io \
 
 See `tools/logs-cli/README.md` for the full command. Uploading backfills
 already-received occurrences for the same release.
+
+## e-volv Raven product analytics
+
+Raven rides on the same client and public key. It is off until you turn it on:
+
+```swift
+EvolveLogs.initialize(EvolveLogsOptions(
+    key: "evk_pub_...",
+    url: "https://api.e-volv.io/api/public/v1/logs",
+    service: "acme-shop",
+    raven: RavenOptions(enabled: true)
+))
+
+Raven.track("checkout_started", props: ["items": 2])
+Raven.identify("u_42", traits: ["plan": "pro"]) // after sign-in
+Raven.reset()                                     // on sign-out
+```
+
+- **Screens.** SwiftUI: `.ravenScreen("Checkout")`. UIKit: call `Raven.screen(_:)`, or opt in to the `viewDidAppear` swizzle with `RavenOptions(swizzleViewControllers: true)` (off by default).
+- **Lifecycle.** `$app_installed`, `$app_updated`, `$app_open` and `$app_background` (`trackLifecycle`). A new session after 30 minutes in the background, on a cold start and on `reset()`.
+- **Delivery.** Its own disk queue (1000 events, 7 days), flushed every 30 s, at 50 events and on background inside `beginBackgroundTask`.
+- **Experiments.** When the flags context names nobody, flags use the Raven `distinctId` as the targeting key.
+- **Privacy.** No IDFA, IP or location. The package ships `PrivacyInfo.xcprivacy` (UserDefaults `CA92.1`; Product Interaction and User ID for analytics, no tracking). `Raven.optOut()` persists and writes no identifiers.
+
+The full guide, including the App Store privacy answers, is in `docs/RAVEN-SDK.md`.
 
 ## Out of scope (this version)
 

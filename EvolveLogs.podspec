@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name = 'EvolveLogs'
-  s.version = '0.1.1'
+  s.version = '0.2.0'
   s.summary = 'e-volv SDK for iOS and macOS: feature flags (e-volv Launch) and logs (e-volv Observer).'
   s.homepage = 'https://e-volv.io/docs/flags/sdk/swift'
   s.license = { type: 'MIT', file: 'LICENSE' }
