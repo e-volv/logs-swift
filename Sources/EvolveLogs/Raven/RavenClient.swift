@@ -17,11 +17,18 @@ public final class RavenClient {
     private let transport: RavenTransport?
     private let session = RavenSession()
     private let redact: (String) -> Bool
-    private let context: [String: Any]
+    /// Guarded by `lock`. Device type and screen are filled on the main
+    /// thread: UIKit answers them nowhere else, and the React Native bridge
+    /// builds the client on its own background queue.
+    private var context: [String: Any]
+    private var contextComplete = false
     private let appVersion: String
     private let appBuild: String
 
     private let lock = NSLock()
+    /// Held across building and appending one emit's files, so a
+    /// `$session_start` is always stored ahead of the events of its session.
+    private let emitLock = NSLock()
     private let flushLock = NSLock()
     private let flushQueue = DispatchQueue(label: "io.e-volv.raven.flush")
     private var pending = 0
@@ -101,6 +108,26 @@ public final class RavenClient {
         appVersion = options.appVersion ?? bundle.version
         appBuild = options.appBuild ?? bundle.build
         context = RavenContext.make(appVersion: appVersion, appBuild: appBuild, bundleID: appID)
+        if Thread.isMainThread {
+            contextComplete = true
+        } else {
+            DispatchQueue.main.async { [weak self] in self?.completeContext() }
+        }
+    }
+
+    /// Reads the main-thread-only context fields. Main thread only.
+    private func completeContext() {
+        lock.lock()
+        let done = contextComplete
+        lock.unlock()
+        if done { return }
+        let facts = RavenContext.uiFacts()
+        lock.lock()
+        if !contextComplete {
+            RavenContext.apply(facts, to: &context)
+            contextComplete = true
+        }
+        lock.unlock()
     }
 
     /// The flags context for an app-supplied initial context: when the app
@@ -131,11 +158,14 @@ public final class RavenClient {
     func start() {
         guard enabled, let identity else { return }
         let previous = identity.lastVersion
-        identity.lastVersion = appVersion
+        // Installs that predate build tracking stored no build: the version
+        // alone decides for them, once, and the build is stored from now on.
+        let previousBuild = identity.lastBuild ?? (previous == appVersion ? appBuild : nil)
+        let updated = previous != nil && (previous != appVersion || previousBuild != appBuild)
         if options.trackLifecycle {
             if previous == nil {
                 emit("$app_installed", ["$version": appVersion, "$build": appBuild])
-            } else if previous != appVersion {
+            } else if updated {
                 emit("$app_updated", [
                     "$previousVersion": previous ?? "",
                     "$version": appVersion,
@@ -144,6 +174,7 @@ public final class RavenClient {
             }
             emit("$app_open", ["$coldStart": true])
         }
+        identity.setLastVersion(appVersion, build: appBuild)
         startTimer()
         #if os(iOS)
             if options.trackScreens, options.swizzleViewControllers {
@@ -331,6 +362,9 @@ public final class RavenClient {
 
     private func emit(_ name: String, _ props: [String: Any]) {
         guard enabled, let identity, let queue, !identity.optedOut else { return }
+        if Thread.isMainThread { completeContext() }
+        emitLock.lock()
+        defer { emitLock.unlock() }
         let now = RavenClock.now()
         lock.lock()
         var files: [Data] = []

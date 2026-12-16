@@ -19,6 +19,7 @@ final class RavenIdentity {
         static let distinct = "distinctId"
         static let optedOut = "optedOut"
         static let lastVersion = "lastVersion"
+        static let lastBuild = "lastBuild"
         static let lastBackgroundAt = "lastBackgroundAt"
     }
 
@@ -98,8 +99,21 @@ final class RavenIdentity {
     }
 
     var lastVersion: String? {
-        get { defaults.string(forKey: Key.lastVersion) }
-        set { defaults.set(newValue, forKey: Key.lastVersion) }
+        defaults.string(forKey: Key.lastVersion)
+    }
+
+    /// The build last seen; nil on installs that predate build tracking.
+    var lastBuild: String? {
+        defaults.string(forKey: Key.lastBuild)
+    }
+
+    /// Records the version and build this launch ran. Not written while
+    /// opted out, so a later `optIn` on a fresh install still reports the
+    /// install.
+    func setLastVersion(_ version: String, build: String) {
+        if optedOut { return }
+        defaults.set(version, forKey: Key.lastVersion)
+        defaults.set(build, forKey: Key.lastBuild)
     }
 
     var lastBackgroundAt: Date? {

@@ -3,8 +3,11 @@
 <!--
   EvolveLogs privacy manifest. No tracking, no tracking domains.
   e-volv Raven (off by default) collects product interaction and, after
-  identify, the app's own user id, for analytics only. UserDefaults holds
-  the install id and the Raven identity (reason CA92.1: this app's own
+  identify, the app's own user id, for analytics only. Product interaction
+  is linked: after identify every event carries the app's user id. The
+  Raven anonymous id and the install id are persistent per-install
+  identifiers, declared as Device ID (linked, not tracking; no IDFA or
+  IDFV is read). UserDefaults holds them (reason CA92.1: this app's own
   data). Check the collected data categories against Apple's current list
   before each release.
 -->
@@ -31,7 +34,19 @@
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeProductInteraction</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
 			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeDeviceID</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>
 			<false/>
 			<key>NSPrivacyCollectedDataTypePurposes</key>

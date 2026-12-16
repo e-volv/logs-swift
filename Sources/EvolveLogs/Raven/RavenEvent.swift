@@ -173,8 +173,18 @@ enum RavenContext {
             "locale": Locale.current.identifier,
             "timezone": TimeZone.current.identifier,
         ]
-        if let screen = screen() { context["screen"] = screen }
+        if Thread.isMainThread {
+            apply(uiFacts(), to: &context)
+        }
         return context
+    }
+
+    /// Fills the main-thread-only fields into [context].
+    static func apply(_ facts: (type: String, screen: [String: Any]?), to context: inout [String: Any]) {
+        var device = context["device"] as? [String: Any] ?? [:]
+        device["type"] = facts.type
+        context["device"] = device
+        if let screen = facts.screen { context["screen"] = screen }
     }
 
     static func osName() -> String {
@@ -204,6 +214,13 @@ enum RavenContext {
         var buffer = [CChar](repeating: 0, count: size)
         sysctlbyname("hw.machine", &buffer, &size, nil, 0)
         return String(cString: buffer)
+    }
+
+    /// The UI facts (device type, screen) that UIKit only answers on the
+    /// main thread. Test hook: replaced by RavenTestHooks to observe which
+    /// thread reads them.
+    nonisolated(unsafe) static var uiFacts: () -> (type: String, screen: [String: Any]?) = {
+        (deviceType(), screen())
     }
 
     static func deviceType() -> String {
