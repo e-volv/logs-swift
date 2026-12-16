@@ -28,10 +28,12 @@ targets: [
 ]
 ```
 
-CocoaPods:
+CocoaPods trunk became read-only on 2 December 2026, so EvolveLogs 0.2 and
+later are not on trunk. An app that must stay on CocoaPods pins the pod to
+the mirror tag:
 
 ```ruby
-pod 'EvolveLogs', '~> 0.2'
+pod 'EvolveLogs', :git => 'https://github.com/e-volv/logs-swift.git', :tag => '0.2.0'
 ```
 
 ## Quick start
