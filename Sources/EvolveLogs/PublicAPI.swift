@@ -113,8 +113,28 @@ public enum Raven {
         current()?.track(event, props: props)
     }
 
+    public static func revenue(
+        amount: Double,
+        currency: String,
+        productId: String? = nil,
+        quantity: Double? = nil,
+        props: [String: Any] = [:]
+    ) {
+        current()?.revenue(
+            amount: amount,
+            currency: currency,
+            productId: productId,
+            quantity: quantity,
+            props: props
+        )
+    }
+
     public static func screen(_ name: String, props: [String: Any] = [:]) {
         current()?.screen(name, props: props)
+    }
+
+    public static func handleDeepLink(_ url: String) {
+        current()?.handleDeepLink(url)
     }
 
     public static func identify(_ distinctId: String, traits: [String: Any] = [:]) {

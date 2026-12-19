@@ -201,6 +201,25 @@ public final class RavenClient {
         emit(String(name.prefix(RavenCaps.maxNameLength)), props)
     }
 
+    /// Records revenue or a refund when `amount` is negative.
+    public func revenue(
+        amount: Double,
+        currency: String,
+        productId: String? = nil,
+        quantity: Double? = nil,
+        props: [String: Any] = [:]
+    ) {
+        guard ready(), amount.isFinite else { return }
+        let code = currency.uppercased()
+        guard code.count == 3, code.allSatisfy(\.isLetter) else { return }
+        var merged = props
+        merged["$amount"] = amount
+        merged["$currency"] = code
+        if let productId { merged["$product_id"] = productId }
+        if let quantity { merged["$quantity"] = quantity }
+        emit("$revenue", merged)
+    }
+
     /// Records a `$screen` event: `name` plus the caller's props.
     public func screen(_ name: String, props: [String: Any] = [:]) {
         guard ready() else { return }
@@ -209,6 +228,18 @@ public final class RavenClient {
         var merged = props
         merged["name"] = String(trimmed.prefix(RavenCaps.maxNameLength))
         emit("$screen", merged)
+    }
+
+    /// Captures campaign and click ids from an app deep link.
+    public func handleDeepLink(_ url: String) {
+        guard ready() else { return }
+        let attribution = RavenAttribution.parse(url)
+        guard !attribution.event.isEmpty else { return }
+        if !attribution.initial.isEmpty {
+            emit("$set_once", ["$set_once": attribution.initial])
+        }
+        emit("$set", ["$set": attribution.last])
+        emit("$deep_link", attribution.event.merging(["$url": url]) { current, _ in current })
     }
 
     /// Names the person: later events carry `distinctId`, the previous

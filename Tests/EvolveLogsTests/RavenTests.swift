@@ -356,6 +356,24 @@ final class RavenEventTests: XCTestCase {
         XCTAssertEqual(props["name"] as? String, "Checkout")
         XCTAssertEqual(props["step"] as? Int, 2)
     }
+
+    func testRevenueUsesCanonicalProperties() throws {
+        let client = harness.client()
+        client.raven.revenue(
+            amount: -12.5,
+            currency: "usd",
+            productId: "pro",
+            quantity: 1,
+            props: ["coupon": "launch"]
+        )
+        client.raven.flush()
+        let props = try XCTUnwrap(try sent("$revenue")["props"] as? [String: Any])
+        XCTAssertEqual(props["$amount"] as? Double, -12.5)
+        XCTAssertEqual(props["$currency"] as? String, "USD")
+        XCTAssertEqual(props["$product_id"] as? String, "pro")
+        XCTAssertEqual(props["$quantity"] as? Double, 1)
+        XCTAssertEqual(props["coupon"] as? String, "launch")
+    }
 }
 
 final class RavenLifecycleTests: XCTestCase {
